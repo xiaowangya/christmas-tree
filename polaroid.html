@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0814" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Merry Christmas · 悬浮拍立得圣诞树</title>
+  <style>
+    :root {
+      --rose-light: #fff0f3;
+      --gold-light: #fff3d1;
+      --gold: #f5c97a;
+      --rose: #f3a6b8;
+      --glass-bg: rgba(18, 14, 30, 0.62);
+      --glass-border: rgba(245, 201, 122, 0.32);
+      --text-main: #fdf5e8;
+      --text-sub: rgba(253, 245, 232, 0.72);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 35%, #1d1533 0%, #0d0a1a 56%, #05040b 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      touch-action: none;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Header */
+    .top-header {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 18px);
+      left: 0;
+      right: 0;
+      z-index: 10;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 64px;
+    }
+
+    .top-title {
+      font-family: Georgia, "Times New Roman", "Songti SC", serif;
+      font-size: clamp(21px, 5.2vw, 32px);
+      font-weight: 400;
+      letter-spacing: 0.13em;
+      background: linear-gradient(180deg, #fffaf0 0%, #fbd69c 55%, #e89ab0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 16px rgba(243, 166, 184, 0.38));
+    }
+
+    .top-subtitle {
+      margin-top: 5px;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      color: var(--text-sub);
+    }
+
+    .top-recipient {
+      display: inline-block;
+      margin-top: 7px;
+      padding: 3px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 201, 122, 0.35);
+      background: rgba(20, 14, 34, 0.54);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--gold-light);
+    }
+
+    /* Corner Controls */
+    .corner-controls {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 16px);
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.playing {
+      border-color: rgba(245, 201, 122, 0.78);
+      box-shadow: 0 0 16px rgba(245, 201, 122, 0.4);
+    }
+    .icon-btn.playing svg { animation: spinSlow 6s linear infinite; }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      width: calc(100% - 28px);
+      max-width: 440px;
+    }
+
+    .hint-text {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: rgba(253, 245, 232, 0.52);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--gold-light);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.22s ease;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .pill-btn:active { transform: scale(0.95); }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, rgba(245, 201, 122, 0.28), rgba(243, 166, 184, 0.24));
+      border-color: rgba(245, 201, 122, 0.62);
+      box-shadow: 0 0 20px rgba(243, 166, 184, 0.22), 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(6, 4, 14, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Polaroid Lightbox */
+    .polaroid-zoom {
+      position: relative;
+      width: 100%;
+      max-width: 310px;
+      background: #fcfaf4;
+      border-radius: 8px;
+      padding: 14px 14px 20px;
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.72), 0 0 36px rgba(245, 201, 122, 0.22);
+      transform: scale(0.9) rotate(-1.5deg);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      color: #2c2432;
+    }
+
+    .modal-backdrop.open .polaroid-zoom {
+      transform: scale(1) rotate(0deg);
+    }
+
+    .polaroid-photo-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #171226;
+    }
+
+    .polaroid-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .polaroid-caption {
+      margin-top: 14px;
+      text-align: center;
+      font-family: Georgia, "Songti SC", serif;
+      font-size: 15px;
+      color: #3b2f45;
+      line-height: 1.5;
+    }
+
+    .polaroid-date {
+      margin-top: 4px;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: #8f7e99;
+    }
+
+    /* Glass Card Shell (Greeting & Customize) */
+    .card-shell {
+      position: relative;
+      width: 100%;
+      max-width: 364px;
+      border-radius: 22px;
+      padding: 26px 22px 22px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(243, 166, 184, 0.18), transparent 60%),
+        linear-gradient(165deg, rgba(24, 18, 40, 0.96) 0%, rgba(11, 8, 22, 0.98) 100%);
+      border: 1px solid rgba(245, 201, 122, 0.42);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transform: translateY(16px) scale(0.96);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .card-shell {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(245, 201, 122, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-sub);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-badge {
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.26em;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+
+    .card-to {
+      font-family: Georgia, "Songti SC", serif;
+      font-size: 18px;
+      color: var(--gold-light);
+      margin-bottom: 12px;
+    }
+
+    .card-message {
+      font-size: 14.5px;
+      line-height: 1.85;
+      color: rgba(253, 245, 232, 0.9);
+      white-space: pre-line;
+      min-height: 70px;
+      margin-bottom: 20px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-top: 1px dashed rgba(245, 201, 122, 0.25);
+      padding-top: 12px;
+    }
+
+    .card-date { font-size: 11px; letter-spacing: 0.14em; color: rgba(253, 245, 232, 0.45); }
+    .card-from { font-family: Georgia, "Songti SC", serif; font-size: 15px; color: var(--gold); }
+
+    .card-actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+    }
+    .card-actions .pill-btn { flex: 1; justify-content: center; }
+
+    .form-title { font-size: 16px; color: var(--gold-light); text-align: center; margin-bottom: 6px; }
+    .form-desc { font-size: 12px; color: var(--text-sub); text-align: center; margin-bottom: 16px; line-height: 1.5; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--gold); margin-bottom: 5px; }
+    .field input, .field textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 201, 122, 0.28);
+      background: rgba(7, 5, 16, 0.72);
+      color: var(--text-main);
+      padding: 9px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .field textarea { resize: none; height: 78px; line-height: 1.6; }
+
+    .toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 72px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 80;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(24, 18, 40, 0.94);
+      border: 1px solid rgba(245, 201, 122, 0.55);
+      color: var(--gold-light);
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <input type="file" id="photoUploadInput" accept="image/*" multiple style="display:none" />
+
+  <header class="top-header">
+    <h1 class="top-title">Memory Christmas</h1>
+    <div class="top-subtitle">3D 粒子 · 悬浮拍立得回忆墙</div>
+    <div class="top-recipient" id="recipientBadge" style="display:none;"></div>
+  </header>
+
+  <div class="corner-controls">
+    <button class="icon-btn" id="musicBtn" title="八音盒音乐" aria-label="音乐">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"></path>
+        <circle cx="6" cy="18" r="3"></circle>
+        <circle cx="18" cy="16" r="3"></circle>
+      </svg>
+    </button>
+    <button class="icon-btn" id="uploadBtn" title="换上自己的照片" aria-label="上传照片">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+        <polyline points="21 15 16 10 5 21"></polyline>
+      </svg>
+    </button>
+    <button class="icon-btn" id="customizeBtn" title="定制专属链接" aria-label="定制">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9"></path>
+        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div class="bottom-dock">
+    <div class="hint-text">滑动旋转 · 点击悬浮拍立得放大查看</div>
+    <div class="action-bar">
+      <button class="pill-btn primary" id="toggleWallBtn">
+        <span>❄</span>
+        <span id="toggleWallText">展开回忆照片墙</span>
+      </button>
+      <button class="pill-btn" id="openCardBtn">
+        <span>✉</span>
+        <span>祝福卡片</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Polaroid Zoom Modal -->
+  <div class="modal-backdrop" id="polaroidModal">
+    <div class="polaroid-zoom" id="polaroidZoomCard">
+      <div class="polaroid-photo-wrap">
+        <img id="zoomImg" alt="Christmas Memory" />
+      </div>
+      <div class="polaroid-caption" id="zoomCaption"></div>
+      <div class="polaroid-date" id="zoomDate"></div>
+    </div>
+  </div>
+
+  <!-- Greeting Card Modal -->
+  <div class="modal-backdrop" id="cardModal">
+    <div class="card-shell">
+      <button class="modal-close" id="closeCardBtn">×</button>
+      <div class="card-badge">MERRY CHRISTMAS</div>
+      <div class="card-to" id="cardTo">To 亲爱的朋友：</div>
+      <div class="card-message" id="cardMessage"></div>
+      <div class="card-footer">
+        <div class="card-date">2026 · MEMORY</div>
+        <div class="card-from" id="cardFrom">From 锤锤</div>
+      </div>
+      <div class="card-actions">
+        <button class="pill-btn" id="cardMusicBtn">♪ 播放音乐</button>
+        <button class="pill-btn primary" id="openCustomizeFromCard">定制送给TA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customize Modal -->
+  <div class="modal-backdrop" id="customizeModal">
+    <div class="card-shell">
+      <button class="modal-close" id="closeCustomizeBtn">×</button>
+      <div class="form-title">定制悬浮相册圣诞树</div>
+      <div class="form-desc">填写后复制链接发到微信；也可以点右上角相册图标换上你们的合照！</div>
+      <div class="field">
+        <label for="inputTo">送给谁</label>
+        <input id="inputTo" type="text" maxlength="20" placeholder="例如：小王 / 最好的朋友" />
+      </div>
+      <div class="field">
+        <label for="inputFrom">你的署名</label>
+        <input id="inputFrom" type="text" maxlength="20" placeholder="例如：锤锤" />
+      </div>
+      <div class="field">
+        <label for="inputMsg">圣诞祝福语</label>
+        <textarea id="inputMsg" maxlength="160"></textarea>
+      </div>
+      <div class="card-actions">
+        <button class="pill-btn" id="previewBtn">预览效果</button>
+        <button class="pill-btn primary" id="copyLinkBtn">复制专属链接</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      // =========================================================
+      // 1. Personalization
+      // =========================================================
+      const DEFAULT_TO = "亲爱的朋友";
+      const DEFAULT_FROM = "锤锤";
+      const DEFAULT_MSG = "把这一年的闪光回忆挂满圣诞树，\n愿你冬日温暖，岁岁常欢愉，圣诞快乐！";
+
+      const params = new URLSearchParams(window.location.search);
+      const state = {
+        to: (params.get("to") || "").trim(),
+        from: (params.get("from") || "").trim(),
+        msg: (params.get("msg") || "").trim(),
+      };
+
+      const recipientBadge = document.getElementById("recipientBadge");
+      const cardTo = document.getElementById("cardTo");
+      const cardFrom = document.getElementById("cardFrom");
+      const cardMessage = document.getElementById("cardMessage");
+      const inputTo = document.getElementById("inputTo");
+      const inputFrom = document.getElementById("inputFrom");
+      const inputMsg = document.getElementById("inputMsg");
+
+      function applyPersonalization() {
+        cardTo.textContent = `To ${state.to || DEFAULT_TO}：`;
+        cardFrom.textContent = `From ${state.from || DEFAULT_FROM}`;
+        cardMessage.textContent = state.msg || DEFAULT_MSG;
+        if (state.to) {
+          recipientBadge.textContent = `To ${state.to}`;
+          recipientBadge.style.display = "inline-block";
+          document.title = `Merry Christmas · 送给 ${state.to} 的回忆圣诞树`;
+        } else {
+          recipientBadge.style.display = "none";
+          document.title = "Merry Christmas · 悬浮拍立得圣诞树";
+        }
+        inputTo.value = state.to;
+        inputFrom.value = state.from;
+        inputMsg.value = state.msg || DEFAULT_MSG;
+      }
+      applyPersonalization();
+
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+
+      // =========================================================
+      // 2. Built-in Music Box (Synthesized WAV + HTML5 <audio>)
+      // =========================================================
+      function createMusicBoxWavUrl() {
+        const sampleRate = 24000;
+        const secPerBeat = 60 / 118;
+        const freq = {
+          C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
+          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.0, A4: 440.0, B4: 493.88,
+          C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.0, B5: 987.77,
+          C6: 1046.5
+        };
+        // Silent Night + We Wish You a Merry Christmas medley
+        const score = [
+          ["G5", "C5", "C4", 1.5], ["A5", null, null, 0.5], ["G5", "E4", "G3", 1], ["E5", "C4", "C3", 3],
+          ["G5", "C5", "C4", 1.5], ["A5", null, null, 0.5], ["G5", "E4", "G3", 1], ["E5", "C4", "C3", 3],
+          ["D6" in freq ? "D6" : "D5", "G4", "G3", 2], ["D5", null, null, 1], ["B5", "G4", "G3", 3],
+          ["C6", "E5", "C4", 2], ["C6", null, null, 1], ["G5", "E5", "C4", 3],
+          ["A5", "C5", "F3", 2], ["A5", null, null, 1], ["C6", "F5", "F3", 1.5], ["B5", null, null, 0.5], ["A5", "C5", null, 1],
+          ["G5", "C5", "C4", 1.5], ["A5", null, null, 0.5], ["G5", "E5", "G3", 1], ["E5", "C5", "C4", 3],
+          ["D5", "G4", "G3", 2], ["D5", null, null, 1], ["F5", "B4", "G3", 1.5], ["D5", null, null, 0.5], ["B4", "G4", null, 1],
+          ["C5", "E4", "C4", 3], ["E5", "G4", "C4", 3],
+          ["C5", "E4", "G3", 1.5], ["G4", "E4", null, 0.5], ["E4", null, null, 1],
+          ["G4", "D4", "G3", 1.5], ["F4", null, null, 0.5], ["D4", "B3", null, 1],
+          ["C4", "E4", "C3", 4], [null, null, null, 1]
+        ];
+
+        let totalBeats = 0;
+        for (let i = 0; i < score.length; i++) totalBeats += score[i][3];
+        const totalSamples = Math.ceil((totalBeats * secPerBeat + 1.4) * sampleRate);
+        const mix = new Float32Array(totalSamples);
+
+        function addNote(f, startSec, durSec, amp, isBass) {
+          if (!f) return;
+          const startIdx = Math.floor(startSec * sampleRate);
+          const endIdx = Math.min(totalSamples, startIdx + Math.floor(durSec * sampleRate));
+          const w1 = 2 * Math.PI * f / sampleRate;
+          const w2 = 2 * Math.PI * (f * 2) / sampleRate;
+          const decay = isBass ? 2.1 : 3.0;
+          const atk = Math.floor(0.01 * sampleRate);
+          for (let i = startIdx; i < endIdx; i++) {
+            const n = i - startIdx;
+            const t = n / sampleRate;
+            const env = (n < atk ? n / atk : 1) * Math.exp(-decay * t);
+            const sig = Math.sin(w1 * n) + (isBass ? 0.16 : 0.28) * Math.sin(w2 * n) * Math.exp(-5.5 * t);
+            mix[i] += sig * env * amp;
+          }
+        }
+
+        let cur = 0.08;
+        for (let i = 0; i < score.length; i++) {
+          const [m, h, b, beats] = score[i];
+          const dur = beats * secPerBeat;
+          if (m) addNote(freq[m], cur, Math.max(dur * 1.6, 1.0), 0.56, false);
+          if (h) addNote(freq[h], cur + 0.02, Math.max(dur * 1.5, 0.9), 0.25, false);
+          if (b) addNote(freq[b], cur, Math.max(dur * 1.9, 1.2), 0.34, true);
+          cur += dur;
+        }
+
+        const delaySamples = Math.floor(0.26 * sampleRate);
+        for (let i = delaySamples; i < totalSamples; i++) mix[i] += mix[i - delaySamples] * 0.28;
+
+        let peak = 0.001;
+        for (let i = 0; i < totalSamples; i++) if (Math.abs(mix[i]) > peak) peak = Math.abs(mix[i]);
+        const scale = 0.84 / peak;
+
+        const buffer = new ArrayBuffer(44 + totalSamples * 2);
+        const view = new DataView(buffer);
+        const wStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+        wStr(0, "RIFF"); view.setUint32(4, 36 + totalSamples * 2, true);
+        wStr(8, "WAVE"); wStr(12, "fmt "); view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+        wStr(36, "data"); view.setUint32(40, totalSamples * 2, true);
+
+        let off = 44;
+        for (let i = 0; i < totalSamples; i++) {
+          const s = Math.max(-1, Math.min(1, mix[i] * scale));
+          view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+          off += 2;
+        }
+        return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+      }
+
+      const audio = document.createElement("audio");
+      audio.loop = true;
+      audio.preload = "auto";
+      audio.setAttribute("playsinline", "");
+      audio.setAttribute("webkit-playsinline", "");
+      audio.volume = 0.9;
+      audio.src = createMusicBoxWavUrl();
+
+      let isPlaying = false;
+      let userPaused = false;
+      const musicBtn = document.getElementById("musicBtn");
+      const cardMusicBtn = document.getElementById("cardMusicBtn");
+
+      function syncMusicUI() {
+        musicBtn.classList.toggle("playing", isPlaying);
+        cardMusicBtn.textContent = isPlaying ? "❚❚ 暂停音乐" : "♪ 播放音乐";
+      }
+      audio.addEventListener("play", () => { isPlaying = true; syncMusicUI(); });
+      audio.addEventListener("pause", () => { isPlaying = false; syncMusicUI(); });
+
+      function tryPlay(auto = false) {
+        if (auto && userPaused) return;
+        const p = audio.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+      function toggleMusic() {
+        if (isPlaying) { userPaused = true; audio.pause(); }
+        else { userPaused = false; tryPlay(false); }
+      }
+
+      tryPlay(true);
+      document.addEventListener("WeixinJSBridgeReady", () => tryPlay(true), false);
+      const unlockAudio = (e) => {
+        if (e.target && e.target.closest && e.target.closest("#musicBtn")) return;
+        if (!isPlaying && !userPaused) tryPlay(true);
+      };
+      document.addEventListener("pointerdown", unlockAudio, { passive: true });
+      document.addEventListener("touchstart", unlockAudio, { passive: true });
+
+      musicBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleMusic();
+        showToast(isPlaying ? "♪ 圣诞八音盒已开启" : "已暂停音乐");
+      });
+      cardMusicBtn.addEventListener("click", toggleMusic);
+
+      // =========================================================
+      // 3. Built-in Illustrated Polaroid Postcards + User Upload
+      // =========================================================
+      function makeArtCard(palette, title, iconDraw) {
+        const c = document.createElement("canvas");
+        c.width = 240;
+        c.height = 240;
+        const g = c.getContext("2d");
+        const grad = g.createLinearGradient(0, 0, 240, 240);
+        grad.addColorStop(0, palette[0]);
+        grad.addColorStop(1, palette[1]);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 240, 240);
+
+        // Soft glowing bokeh dots
+        for (let i = 0; i < 24; i++) {
+          g.fillStyle = `rgba(255,250,235,${0.08 + Math.random() * 0.22})`;
+          g.beginPath();
+          g.arc(Math.random() * 240, Math.random() * 240, 2 + Math.random() * 14, 0, Math.PI * 2);
+          g.fill();
+        }
+        iconDraw(g);
+        return { canvas: c, dataUrl: c.toDataURL("image/png"), caption: title };
+      }
+
+      const defaultMemories = [
+        makeArtCard(["#2b1d42", "#7a3b69"], "愿初雪与好运一同落在你肩头", (g) => {
+          g.strokeStyle = "rgba(255,244,214,0.9)"; g.lineWidth = 3;
+          g.translate(120, 118);
+          for (let i = 0; i < 6; i++) {
+            g.rotate(Math.PI / 3);
+            g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -56); g.stroke();
+            g.beginPath(); g.moveTo(0, -34); g.lineTo(-12, -46); g.moveTo(0, -34); g.lineTo(12, -46); g.stroke();
+          }
+        }),
+        makeArtCard(["#162a3d", "#3c6e71"], "热红酒与圣诞夜，温暖整个冬天", (g) => {
+          g.fillStyle = "rgba(255,232,182,0.92)";
+          g.beginPath(); g.roundRect(78, 102, 74, 72, 12); g.fill();
+          g.strokeStyle = "rgba(255,232,182,0.92)"; g.lineWidth = 7;
+          g.beginPath(); g.arc(154, 136, 18, -Math.PI / 2, Math.PI / 2); g.stroke();
+          g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,0.65)";
+          for (let x of [98, 115, 132]) {
+            g.beginPath(); g.moveTo(x, 88); g.quadraticCurveTo(x + 8, 72, x, 58); g.stroke();
+          }
+        }),
+        makeArtCard(["#3a1c2e", "#9e3b48"], "拆开一份装满惊喜的圣诞礼物", (g) => {
+          g.fillStyle = "#f6d379"; g.fillRect(68, 102, 104, 82);
+          g.fillStyle = "#fff5d6"; g.fillRect(111, 102, 18, 82); g.fillRect(68, 134, 104, 16);
+          g.strokeStyle = "#fff5d6"; g.lineWidth = 6;
+          g.beginPath(); g.ellipse(104, 92, 18, 12, -0.4, 0, Math.PI * 2); g.stroke();
+          g.beginPath(); g.ellipse(136, 92, 18, 12, 0.4, 0, Math.PI * 2); g.stroke();
+        }),
+        makeArtCard(["#131b3a", "#324a82"], "抬头看，今晚的星河为你闪烁", (g) => {
+          g.fillStyle = "#fff4c2";
+          g.beginPath(); g.arc(118, 115, 42, 0, Math.PI * 2); g.fill();
+          g.fillStyle = "#23335e";
+          g.beginPath(); g.arc(136, 104, 38, 0, Math.PI * 2); g.fill();
+        }),
+        makeArtCard(["#2b2238", "#6d4c7d"], "叮叮当，好运正在派送中", (g) => {
+          g.fillStyle = "#f7d07a";
+          g.beginPath(); g.moveTo(120, 62); g.quadraticCurveTo(164, 82, 168, 152); g.lineTo(72, 152); g.quadraticCurveTo(76, 82, 120, 62); g.fill();
+          g.beginPath(); g.arc(120, 162, 14, 0, Math.PI * 2); g.fill();
+        }),
+        makeArtCard(["#1a2b24", "#3d6b56"], "岁末将至，敬颂冬绥，平安喜乐", (g) => {
+          g.fillStyle = "#e8c87a";
+          for (let i = 0; i < 3; i++) {
+            const y = 66 + i * 32;
+            const w = 28 + i * 22;
+            g.beginPath(); g.moveTo(120, y); g.lineTo(120 - w, y + 48); g.lineTo(120 + w, y + 48); g.closePath(); g.fill();
+          }
+        })
+      ];
+
+      const polaroids = defaultMemories.map((m, idx) => ({
+        img: m.canvas,
+        src: m.dataUrl,
+        caption: m.caption,
+        date: `2026.12.${19 + idx}`,
+        // Tree orbit coords
+        angle: (idx / 6) * Math.PI * 2,
+        treeY: -130 + idx * 54,
+        treeR: 118 + (idx % 3) * 28,
+        // Wall grid coords (2 cols x 3 rows on mobile, 3 cols x 2 rows on desktop)
+        wx: 0, wy: 0, wz: 0,
+        tilt: (idx % 2 === 0 ? -1 : 1) * (0.06 + (idx % 3) * 0.03),
+        screen: { x: 0, y: 0, w: 0, h: 0, visible: false }
+      }));
+
+      function layoutWallTargets() {
+        const mobile = window.innerWidth < 680;
+        const cols = mobile ? 2 : 3;
+        const rows = Math.ceil(polaroids.length / cols);
+        const gapX = mobile ? 148 : 186;
+        const gapY = mobile ? 168 : 196;
+        polaroids.forEach((p, i) => {
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          p.wx = (col - (cols - 1) / 2) * gapX;
+          p.wy = (row - (rows - 1) / 2) * gapY + 8;
+          p.wz = (i % 2 === 0 ? -18 : 18);
+        });
+      }
+
+      // User local photo upload
+      const uploadInput = document.getElementById("photoUploadInput");
+      document.getElementById("uploadBtn").addEventListener("click", () => uploadInput.click());
+      uploadInput.addEventListener("change", (e) => {
+        const files = Array.from(e.target.files || []).slice(0, 6);
+        if (!files.length) return;
+        let loaded = 0;
+        files.forEach((file, idx) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              polaroids[idx % polaroids.length].img = img;
+              polaroids[idx % polaroids.length].src = ev.target.result;
+              polaroids[idx % polaroids.length].caption = `我们的闪光瞬间 #${idx + 1}`;
+              loaded++;
+              if (loaded === files.length) {
+                showToast(`已替换 ${loaded} 张专属回忆照片！`);
+              }
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+        uploadInput.value = "";
+      });
+
+      // =========================================================
+      // 4. 3D Breathing Particle Tree + Floating Polaroid Renderer
+      // =========================================================
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      let width = 0, height = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function createGlow(c1, c2, c3, size = 64) {
+        const c = document.createElement("canvas");
+        c.width = c.height = size;
+        const g = c.getContext("2d");
+        const h = size / 2;
+        const gr = g.createRadialGradient(h, h, 0, h, h, h);
+        gr.addColorStop(0, c1); gr.addColorStop(0.28, c2); gr.addColorStop(0.65, c3); gr.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = gr; g.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      const sprites = {
+        gold: createGlow("rgba(255,252,238,1)", "rgba(250,214,132,0.85)", "rgba(218,154,54,0.16)"),
+        rose: createGlow("rgba(255,244,248,1)", "rgba(246,162,188,0.82)", "rgba(196,86,132,0.16)"),
+        ivory: createGlow("rgba(255,255,255,1)", "rgba(255,238,214,0.75)", "rgba(230,192,150,0.12)"),
+        snow: createGlow("rgba(255,255,255,0.95)", "rgba(230,236,255,0.45)", "rgba(180,200,255,0.04)"),
+      };
+
+      const particles = [];
+      const snow = [];
+      const isMobile = window.innerWidth < 768;
+      const TREE_H = 420;
+      const TREE_R = 165;
+
+      function initScene() {
+        particles.length = 0;
+        snow.length = 0;
+        const count = isMobile ? 1200 : 1750;
+        for (let i = 0; i < count; i++) {
+          const t = Math.pow(Math.random(), 0.85);
+          const y = -TREE_H / 2 + t * TREE_H + 18;
+          const wave = 0.86 + 0.16 * Math.sin(t * Math.PI * 10);
+          const r = Math.pow(t, 0.92) * TREE_R * wave * (0.28 + 0.72 * Math.pow(Math.random(), 0.45));
+          const a = Math.random() * Math.PI * 2;
+          const tx = Math.cos(a) * r;
+          const tz = Math.sin(a) * r;
+
+          // Starry background scatter for wall mode
+          const sa = Math.random() * Math.PI * 2;
+          const sr = 240 + Math.random() * 280;
+          const nx = Math.cos(sa) * sr;
+          const ny = (Math.random() - 0.5) * 520;
+          const nz = Math.sin(sa) * sr + 140;
+
+          const rnd = Math.random();
+          const sprite = rnd < 0.42 ? sprites.gold : rnd < 0.76 ? sprites.rose : sprites.ivory;
+          particles.push({
+            tx, ty: y, tz, nx, ny, nz,
+            size: 1.6 + Math.random() * 2.8,
+            alpha: 0.45 + Math.random() * 0.55,
+            phase: Math.random() * Math.PI * 2,
+            speed: 1.4 + Math.random() * 2.4,
+            sprite,
+          });
+        }
+
+        for (let i = 0; i < (isMobile ? 65 : 100); i++) {
+          snow.push({
+            x: Math.random(), y: Math.random(),
+            size: 1.8 + Math.random() * 3.2,
+            vy: 0.0004 + Math.random() * 0.0008,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.25 + Math.random() * 0.5,
+          });
+        }
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        layoutWallTargets();
+      }
+      window.addEventListener("resize", resize);
+      resize();
+      initScene();
+
+      const cam = { rotY: 0, rotX: 0.12, velY: 0, velX: 0, wall: 0, targetWall: 0 };
+
+      function drawPolaroidCard(p, sx, sy, scale, rot) {
+        const w = 78 * scale;
+        const h = 94 * scale;
+        p.screen = { x: sx, y: sy, w, h, visible: true };
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(rot);
+
+        // Soft drop shadow
+        ctx.shadowColor = "rgba(0,0,0,0.52)";
+        ctx.shadowBlur = 16 * scale;
+        ctx.shadowOffsetY = 6 * scale;
+
+        // Polaroid white frame
+        ctx.fillStyle = "#fcfaf4";
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 4 * scale);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Photo area
+        const pad = 5.5 * scale;
+        const pw = w - pad * 2;
+        const ph = pw;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-pw / 2, -h / 2 + pad, pw, ph);
+        ctx.clip();
+        if (p.img) {
+          // Cover crop
+          const iw = p.img.width || 240;
+          const ih = p.img.height || 240;
+          const ratio = Math.max(pw / iw, ph / ih);
+          const dw = iw * ratio;
+          const dh = ih * ratio;
+          ctx.drawImage(p.img, -dw / 2, -h / 2 + pad + (ph - dh) / 2, dw, dh);
+        }
+        ctx.restore();
+
+        // Subtle caption line on bottom margin
+        ctx.fillStyle = "rgba(80,62,92,0.55)";
+        ctx.fillRect(-w * 0.24, h / 2 - 10 * scale, w * 0.48, Math.max(1.2, 1.8 * scale));
+
+        ctx.restore();
+      }
+
+      let lastNow = performance.now();
+      function render(now) {
+        const dt = Math.min((now - lastNow) / 1000, 0.05);
+        lastNow = now;
+        const time = now * 0.001;
+
+        cam.wall += (cam.targetWall - cam.wall) * 0.06;
+        const easeW = cam.wall * cam.wall * (3 - 2 * cam.wall);
+
+        // Gently auto-rotate in tree mode; settle forward in wall mode
+        if (cam.targetWall === 0) {
+          cam.rotY += 0.0045 + cam.velY;
+        } else {
+          cam.rotY += cam.velY;
+          cam.rotY *= 0.92;
+        }
+        cam.rotX = Math.max(-0.4, Math.min(0.45, cam.rotX + cam.velX));
+        cam.velY *= 0.92;
+        cam.velX *= 0.9;
+
+        // Background
+        ctx.globalCompositeOperation = "source-over";
+        const bg = ctx.createRadialGradient(width * 0.5, height * 0.4, 20, width * 0.5, height * 0.5, Math.max(width, height) * 0.8);
+        bg.addColorStop(0, "#20173a");
+        bg.addColorStop(0.52, "#0d0a1c");
+        bg.addColorStop(1, "#05040b");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, width, height);
+
+        const baseScale = Math.min(width, height) / 560;
+        const fov = 720;
+        const camDist = 660;
+        const cx = width * 0.5;
+        const cy = height * 0.51;
+
+        const cosY = Math.cos(cam.rotY), sinY = Math.sin(cam.rotY);
+        const cosX = Math.cos(cam.rotX * (1 - easeW * 0.7)), sinX = Math.sin(cam.rotX * (1 - easeW * 0.7));
+
+        // 1) Particles
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const breathe = 1 + 0.025 * Math.sin(time * 1.6 + p.phase);
+          const wx = p.tx * breathe * (1 - easeW) + p.nx * easeW;
+          const wy = p.ty * (1 - easeW) + p.ny * easeW;
+          const wz = p.tz * breathe * (1 - easeW) + p.nz * easeW;
+
+          const rx = wx * cosY - wz * sinY;
+          const rz1 = wx * sinY + wz * cosY;
+          const ry = wy * cosX - rz1 * sinX;
+          const rz = wy * sinX + rz1 * cosX;
+
+          const depth = camDist + rz;
+          if (depth <= 50) continue;
+          const sc = (fov / depth) * baseScale;
+          const sx = cx + rx * sc;
+          const sy = cy + ry * sc;
+          const tw = 0.6 + 0.4 * Math.sin(time * p.speed + p.phase);
+          const sz = p.size * sc * 3.5;
+
+          ctx.globalAlpha = p.alpha * tw * (1 - easeW * 0.32);
+          ctx.drawImage(p.sprite, sx - sz / 2, sy - sz / 2, sz, sz);
+        }
+
+        // Top star in tree mode
+        if (easeW < 0.92) {
+          const wy = -TREE_H / 2 + 6;
+          const ry = wy * cosX, rz = wy * sinX;
+          const sc = (fov / (camDist + rz)) * baseScale;
+          const sz = 92 * sc * (1 + 0.08 * Math.sin(time * 3));
+          ctx.globalAlpha = 0.95 * (1 - easeW);
+          ctx.drawImage(sprites.gold, cx - sz / 2, cy + ry * sc - sz / 2, sz, sz);
+        }
+
+        // 2) Floating Polaroid cards sorted back-to-front
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+        const projected = [];
+        for (let i = 0; i < polaroids.length; i++) {
+          const p = polaroids[i];
+          const orbitA = p.angle + time * 0.22;
+          const tx = Math.cos(orbitA) * p.treeR;
+          const tz = Math.sin(orbitA) * p.treeR;
+          const ty = p.treeY + Math.sin(time * 1.4 + i) * 6;
+
+          const wx = tx * (1 - easeW) + p.wx * easeW;
+          const wy = ty * (1 - easeW) + (p.wy + Math.sin(time * 1.5 + i) * 5) * easeW;
+          const wz = tz * (1 - easeW) + p.wz * easeW;
+
+          const rx = wx * cosY - wz * sinY;
+          const rz1 = wx * sinY + wz * cosY;
+          const ry = wy * cosX - rz1 * sinX;
+          const rz = wy * sinX + rz1 * cosX;
+
+          const depth = camDist + rz;
+          if (depth <= 60) { p.screen.visible = false; continue; }
+          const sc = (fov / depth) * baseScale * (0.72 + easeW * 0.56);
+          projected.push({
+            p,
+            depth,
+            sx: cx + rx * ((fov / depth) * baseScale),
+            sy: cy + ry * ((fov / depth) * baseScale),
+            sc,
+            rot: p.tilt * (1 - easeW * 0.5) + Math.sin(time + i) * 0.03,
+          });
+        }
+        projected.sort((a, b) => b.depth - a.depth);
+        for (let i = 0; i < projected.length; i++) {
+          const it = projected[i];
+          drawPolaroidCard(it.p, it.sx, it.sy, it.sc, it.rot);
+        }
+
+        // 3) Gentle snow
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < snow.length; i++) {
+          const f = snow[i];
+          f.y += f.vy * (dt * 60);
+          f.x += Math.sin(time + f.phase) * 0.0003;
+          if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
+          const sz = f.size * 3.2;
+          ctx.globalAlpha = f.alpha;
+          ctx.drawImage(sprites.snow, f.x * width - sz / 2, f.y * height - sz / 2, sz, sz);
+        }
+        ctx.globalAlpha = 1;
+
+        requestAnimationFrame(render);
+      }
+      requestAnimationFrame(render);
+
+      // =========================================================
+      // 5. Interactions: Drag Rotate + Tap Polaroid to Zoom
+      // =========================================================
+      let dragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0, moved = 0;
+
+      canvas.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        downX = lastX = e.clientX;
+        downY = lastY = e.clientY;
+        moved = 0;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        moved += Math.abs(dx) + Math.abs(dy);
+        lastX = e.clientX;
+        lastY = e.clientY;
+        cam.velY = dx * 0.0065;
+        cam.velX = dy * 0.0032;
+      });
+
+      canvas.addEventListener("pointerup", (e) => {
+        dragging = false;
+        if (moved < 12) {
+          // Hit-test polaroids (front-most first by checking closest center inside bounds)
+          let hit = null;
+          for (let i = polaroids.length - 1; i >= 0; i--) {
+            const p = polaroids[i];
+            const s = p.screen;
+            if (!s.visible) continue;
+            if (Math.abs(e.clientX - s.x) <= s.w * 0.55 && Math.abs(e.clientY - s.y) <= s.h * 0.55) {
+              hit = p;
+              break;
+            }
+          }
+          if (hit) openPolaroidZoom(hit);
+        }
+      });
+
+      const polaroidModal = document.getElementById("polaroidModal");
+      const zoomImg = document.getElementById("zoomImg");
+      const zoomCaption = document.getElementById("zoomCaption");
+      const zoomDate = document.getElementById("zoomDate");
+
+      function openPolaroidZoom(p) {
+        zoomImg.src = p.src;
+        zoomCaption.textContent = p.caption;
+        zoomDate.textContent = p.date;
+        polaroidModal.classList.add("open");
+      }
+      polaroidModal.addEventListener("click", () => polaroidModal.classList.remove("open"));
+
+      document.getElementById("toggleWallBtn").addEventListener("click", () => {
+        cam.targetWall = cam.targetWall === 0 ? 1 : 0;
+        document.getElementById("toggleWallText").textContent =
+          cam.targetWall === 1 ? "聚合圣诞树" : "展开回忆照片墙";
+      });
+
+      // Greeting & Customize Modals
+      const cardModal = document.getElementById("cardModal");
+      const customizeModal = document.getElementById("customizeModal");
+
+      document.getElementById("openCardBtn").addEventListener("click", () => cardModal.classList.add("open"));
+      document.getElementById("closeCardBtn").addEventListener("click", () => cardModal.classList.remove("open"));
+      cardModal.addEventListener("click", (e) => { if (e.target === cardModal) cardModal.classList.remove("open"); });
+
+      document.getElementById("customizeBtn").addEventListener("click", () => customizeModal.classList.add("open"));
+      document.getElementById("openCustomizeFromCard").addEventListener("click", () => {
+        cardModal.classList.remove("open");
+        customizeModal.classList.add("open");
+      });
+      document.getElementById("closeCustomizeBtn").addEventListener("click", () => customizeModal.classList.remove("open"));
+      customizeModal.addEventListener("click", (e) => { if (e.target === customizeModal) customizeModal.classList.remove("open"); });
+
+      function buildShareUrl() {
+        const u = new URL(window.location.href);
+        u.search = "";
+        if (inputTo.value.trim()) u.searchParams.set("to", inputTo.value.trim());
+        if (inputFrom.value.trim()) u.searchParams.set("from", inputFrom.value.trim());
+        if (inputMsg.value.trim() && inputMsg.value.trim() !== DEFAULT_MSG) u.searchParams.set("msg", inputMsg.value.trim());
+        return u.toString();
+      }
+
+      document.getElementById("previewBtn").addEventListener("click", () => {
+        state.to = inputTo.value.trim();
+        state.from = inputFrom.value.trim();
+        state.msg = inputMsg.value.trim();
+        applyPersonalization();
+        customizeModal.classList.remove("open");
+        cardModal.classList.add("open");
+      });
+
+      document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+        state.to = inputTo.value.trim();
+        state.from = inputFrom.value.trim();
+        state.msg = inputMsg.value.trim();
+        applyPersonalization();
+        const url = buildShareUrl();
+        try { window.history.replaceState({}, "", url); } catch (_) {}
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+        }
+        customizeModal.classList.remove("open");
+        showToast("专属链接已复制，快去微信粘贴发送吧！");
+      });
+    })();
+  </script>
+</body>
+</html>
