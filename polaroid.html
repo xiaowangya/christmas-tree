@@ -537,31 +537,52 @@
       // =========================================================
       function createMusicBoxWavUrl() {
         const sampleRate = 24000;
-        const secPerBeat = 60 / 118;
+        const tempo = 126; // BPM
+        const secPerBeat = 60 / tempo;
+
         const freq = {
           C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
           C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.0, A4: 440.0, B4: 493.88,
           C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.0, B5: 987.77,
           C6: 1046.5
         };
-        // Silent Night + We Wish You a Merry Christmas medley
+
+        // [melody, harmony, bass, beats] — Same arrangement as index.html
         const score = [
-          ["G5", "C5", "C4", 1.5], ["A5", null, null, 0.5], ["G5", "E4", "G3", 1], ["E5", "C4", "C3", 3],
-          ["G5", "C5", "C4", 1.5], ["A5", null, null, 0.5], ["G5", "E4", "G3", 1], ["E5", "C4", "C3", 3],
-          ["D6" in freq ? "D6" : "D5", "G4", "G3", 2], ["D5", null, null, 1], ["B5", "G4", "G3", 3],
-          ["C6", "E5", "C4", 2], ["C6", null, null, 1], ["G5", "E5", "C4", 3],
-          ["A5", "C5", "F3", 2], ["A5", null, null, 1], ["C6", "F5", "F3", 1.5], ["B5", null, null, 0.5], ["A5", "C5", null, 1],
-          ["G5", "C5", "C4", 1.5], ["A5", null, null, 0.5], ["G5", "E5", "G3", 1], ["E5", "C5", "C4", 3],
-          ["D5", "G4", "G3", 2], ["D5", null, null, 1], ["F5", "B4", "G3", 1.5], ["D5", null, null, 0.5], ["B4", "G4", null, 1],
-          ["C5", "E4", "C4", 3], ["E5", "G4", "C4", 3],
-          ["C5", "E4", "G3", 1.5], ["G4", "E4", null, 0.5], ["E4", null, null, 1],
-          ["G4", "D4", "G3", 1.5], ["F4", null, null, 0.5], ["D4", "B3", null, 1],
-          ["C4", "E4", "C3", 4], [null, null, null, 1]
+          // --- We Wish You a Merry Christmas ---
+          ["D5", null, null, 1],
+          ["G5", "B4", "G3", 1], ["G5", null, null, 0.5], ["A5", null, null, 0.5], ["G5", "D5", "B3", 0.5], ["Fs5", null, null, 0.5],
+          ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", "G4", "E3", 1],
+          ["A5", "C5", "A3", 1], ["A5", null, null, 0.5], ["B5", null, null, 0.5], ["A5", "E5", "C4", 0.5], ["G5", null, null, 0.5],
+          ["Fs5", "A4", "D4", 1], ["D5", null, null, 1], ["D5", "Fs4", "D3", 1],
+          ["B5", "D5", "G3", 1], ["B5", null, null, 0.5], ["C6", null, null, 0.5], ["B5", "G5", "B3", 0.5], ["A5", null, null, 0.5],
+          ["G5", "B4", "E3", 1], ["E5", "G4", null, 1], ["D5", null, null, 0.5], ["D5", null, null, 0.5],
+          ["E5", "G4", "C4", 1], ["A5", "C5", "D4", 1], ["Fs5", "A4", "D3", 1],
+          ["G5", "B4", "G3", 2], [null, "D5", "D4", 1],
+
+          // --- Jingle Bells Chorus ---
+          ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", "G4", "G3", 2],
+          ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", "G4", "G3", 2],
+          ["E5", "C5", "C4", 1], ["G5", "B4", null, 1], ["C5", "E4", "E3", 1.5], ["D5", null, null, 0.5],
+          ["E5", "G4", "C4", 3], [null, null, "G3", 1],
+          ["F5", "A4", "F3", 1], ["F5", null, null, 1], ["F5", "A4", "C4", 1.5], ["F5", null, null, 0.5],
+          ["F5", "B4", "G3", 1], ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", null, null, 0.5], ["E5", null, null, 0.5],
+          ["E5", "G4", "D3", 1], ["D5", "Fs4", null, 1], ["D5", "B4", "G3", 1], ["E5", "G4", null, 1],
+          ["D5", "B4", "G3", 2], ["G5", "B4", "D4", 2],
+
+          ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", "G4", "G3", 2],
+          ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", "G4", "G3", 2],
+          ["E5", "C5", "C4", 1], ["G5", "B4", null, 1], ["C5", "E4", "E3", 1.5], ["D5", null, null, 0.5],
+          ["E5", "G4", "C4", 3], [null, null, "G3", 1],
+          ["F5", "A4", "F3", 1], ["F5", null, null, 1], ["F5", "A4", "C4", 1.5], ["F5", null, null, 0.5],
+          ["F5", "B4", "G3", 1], ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", null, null, 0.5], ["E5", null, null, 0.5],
+          ["G5", "B4", "G3", 1], ["G5", null, null, 1], ["F5", "D5", "B3", 1], ["D5", "B4", "G3", 1],
+          ["C5", "E4", "C4", 3], [null, null, null, 1.5],
         ];
 
         let totalBeats = 0;
         for (let i = 0; i < score.length; i++) totalBeats += score[i][3];
-        const totalSamples = Math.ceil((totalBeats * secPerBeat + 1.4) * sampleRate);
+        const totalSamples = Math.ceil((totalBeats * secPerBeat + 1.2) * sampleRate);
         const mix = new Float32Array(totalSamples);
 
         function addNote(f, startSec, durSec, amp, isBass) {
@@ -570,13 +591,16 @@
           const endIdx = Math.min(totalSamples, startIdx + Math.floor(durSec * sampleRate));
           const w1 = 2 * Math.PI * f / sampleRate;
           const w2 = 2 * Math.PI * (f * 2) / sampleRate;
-          const decay = isBass ? 2.1 : 3.0;
-          const atk = Math.floor(0.01 * sampleRate);
+          const w3 = 2 * Math.PI * (f * 3) / sampleRate;
+          const decay = isBass ? 2.4 : 3.4;
+          const atk = Math.floor(0.008 * sampleRate);
           for (let i = startIdx; i < endIdx; i++) {
             const n = i - startIdx;
             const t = n / sampleRate;
             const env = (n < atk ? n / atk : 1) * Math.exp(-decay * t);
-            const sig = Math.sin(w1 * n) + (isBass ? 0.16 : 0.28) * Math.sin(w2 * n) * Math.exp(-5.5 * t);
+            const sig = isBass
+              ? Math.sin(w1 * n) + 0.18 * Math.sin(w2 * n) * Math.exp(-5 * t)
+              : Math.sin(w1 * n) + 0.28 * Math.sin(w2 * n) * Math.exp(-6 * t) + 0.1 * Math.sin(w3 * n) * Math.exp(-10 * t);
             mix[i] += sig * env * amp;
           }
         }
@@ -585,14 +609,14 @@
         for (let i = 0; i < score.length; i++) {
           const [m, h, b, beats] = score[i];
           const dur = beats * secPerBeat;
-          if (m) addNote(freq[m], cur, Math.max(dur * 1.6, 1.0), 0.56, false);
-          if (h) addNote(freq[h], cur + 0.02, Math.max(dur * 1.5, 0.9), 0.25, false);
-          if (b) addNote(freq[b], cur, Math.max(dur * 1.9, 1.2), 0.34, true);
+          if (m) addNote(freq[m], cur, Math.max(dur * 1.6, 0.85), 0.55, false);
+          if (h) addNote(freq[h], cur + 0.015, Math.max(dur * 1.5, 0.8), 0.24, false);
+          if (b) addNote(freq[b], cur, Math.max(dur * 2.0, 1.15), 0.34, true);
           cur += dur;
         }
 
-        const delaySamples = Math.floor(0.26 * sampleRate);
-        for (let i = delaySamples; i < totalSamples; i++) mix[i] += mix[i - delaySamples] * 0.28;
+        const delaySamples = Math.floor(0.24 * sampleRate);
+        for (let i = delaySamples; i < totalSamples; i++) mix[i] += mix[i - delaySamples] * 0.26;
 
         let peak = 0.001;
         for (let i = 0; i < totalSamples; i++) if (Math.abs(mix[i]) > peak) peak = Math.abs(mix[i]);
