@@ -640,151 +640,176 @@
       }
 
       // =========================================================
-      // 3. Web Audio Music Box (Zero External Audio Files)
-      //    Plays "We Wish You a Merry Christmas" + "Jingle Bells"
+      // 3. Built-in Music Box via In-Memory Synthesized WAV + HTML5 <audio>
+      //    Works reliably on WeChat (with WeixinJSBridgeReady autoplay) & iOS!
       // =========================================================
+      function createMusicBoxWavUrl() {
+        const sampleRate = 24000;
+        const tempo = 126; // BPM
+        const secPerBeat = 60 / tempo;
+
+        const freq = {
+          C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
+          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.0, A4: 440.0, B4: 493.88,
+          C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.0, B5: 987.77,
+          C6: 1046.5
+        };
+
+        // [melody, harmony, bass, beats]
+        const score = [
+          // --- We Wish You a Merry Christmas ---
+          ["D5", null, null, 1],
+          ["G5", "B4", "G3", 1], ["G5", null, null, 0.5], ["A5", null, null, 0.5], ["G5", "D5", "B3", 0.5], ["Fs5", null, null, 0.5],
+          ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", "G4", "E3", 1],
+          ["A5", "C5", "A3", 1], ["A5", null, null, 0.5], ["B5", null, null, 0.5], ["A5", "E5", "C4", 0.5], ["G5", null, null, 0.5],
+          ["Fs5", "A4", "D4", 1], ["D5", null, null, 1], ["D5", "Fs4", "D3", 1],
+          ["B5", "D5", "G3", 1], ["B5", null, null, 0.5], ["C6", null, null, 0.5], ["B5", "G5", "B3", 0.5], ["A5", null, null, 0.5],
+          ["G5", "B4", "E3", 1], ["E5", "G4", null, 1], ["D5", null, null, 0.5], ["D5", null, null, 0.5],
+          ["E5", "G4", "C4", 1], ["A5", "C5", "D4", 1], ["Fs5", "A4", "D3", 1],
+          ["G5", "B4", "G3", 2], [null, "D5", "D4", 1],
+
+          // --- Jingle Bells Chorus ---
+          ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", "G4", "G3", 2],
+          ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", "G4", "G3", 2],
+          ["E5", "C5", "C4", 1], ["G5", "B4", null, 1], ["C5", "E4", "E3", 1.5], ["D5", null, null, 0.5],
+          ["E5", "G4", "C4", 3], [null, null, "G3", 1],
+          ["F5", "A4", "F3", 1], ["F5", null, null, 1], ["F5", "A4", "C4", 1.5], ["F5", null, null, 0.5],
+          ["F5", "B4", "G3", 1], ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", null, null, 0.5], ["E5", null, null, 0.5],
+          ["E5", "G4", "D3", 1], ["D5", "Fs4", null, 1], ["D5", "B4", "G3", 1], ["E5", "G4", null, 1],
+          ["D5", "B4", "G3", 2], ["G5", "B4", "D4", 2],
+
+          ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", "G4", "G3", 2],
+          ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", "G4", "G3", 2],
+          ["E5", "C5", "C4", 1], ["G5", "B4", null, 1], ["C5", "E4", "E3", 1.5], ["D5", null, null, 0.5],
+          ["E5", "G4", "C4", 3], [null, null, "G3", 1],
+          ["F5", "A4", "F3", 1], ["F5", null, null, 1], ["F5", "A4", "C4", 1.5], ["F5", null, null, 0.5],
+          ["F5", "B4", "G3", 1], ["E5", "G4", "C4", 1], ["E5", null, null, 1], ["E5", null, null, 0.5], ["E5", null, null, 0.5],
+          ["G5", "B4", "G3", 1], ["G5", null, null, 1], ["F5", "D5", "B3", 1], ["D5", "B4", "G3", 1],
+          ["C5", "E4", "C4", 3], [null, null, null, 1.5],
+        ];
+
+        let totalBeats = 0;
+        for (let i = 0; i < score.length; i++) totalBeats += score[i][3];
+        const totalSamples = Math.ceil((totalBeats * secPerBeat + 1.2) * sampleRate);
+        const mix = new Float32Array(totalSamples);
+
+        function addMusicBoxNote(f, startSec, durSec, amp, isBass) {
+          if (!f) return;
+          const startIdx = Math.floor(startSec * sampleRate);
+          const len = Math.floor(durSec * sampleRate);
+          const endIdx = Math.min(totalSamples, startIdx + len);
+          const w1 = 2 * Math.PI * f / sampleRate;
+          const w2 = 2 * Math.PI * (f * 2) / sampleRate;
+          const w3 = 2 * Math.PI * (f * 3) / sampleRate;
+          const decay = isBass ? 2.4 : 3.4;
+          const attackSamples = Math.floor(0.008 * sampleRate);
+
+          for (let i = startIdx; i < endIdx; i++) {
+            const n = i - startIdx;
+            const t = n / sampleRate;
+            const env = (n < attackSamples ? n / attackSamples : 1) * Math.exp(-decay * t);
+            const chime = isBass
+              ? Math.sin(w1 * n) + 0.18 * Math.sin(w2 * n) * Math.exp(-5 * t)
+              : Math.sin(w1 * n) + 0.28 * Math.sin(w2 * n) * Math.exp(-6 * t) + 0.1 * Math.sin(w3 * n) * Math.exp(-10 * t);
+            mix[i] += chime * env * amp;
+          }
+        }
+
+        let cursorSec = 0.08;
+        for (let i = 0; i < score.length; i++) {
+          const [mel, harm, bass, beats] = score[i];
+          const dur = beats * secPerBeat;
+          if (mel) addMusicBoxNote(freq[mel], cursorSec, Math.max(dur * 1.6, 0.85), 0.55, false);
+          if (harm) addMusicBoxNote(freq[harm], cursorSec + 0.015, Math.max(dur * 1.5, 0.8), 0.24, false);
+          if (bass) addMusicBoxNote(freq[bass], cursorSec, Math.max(dur * 2.0, 1.15), 0.34, true);
+          cursorSec += dur;
+        }
+
+        // Gentle echo shimmer baked into the PCM
+        const delaySamples = Math.floor(0.24 * sampleRate);
+        for (let i = delaySamples; i < totalSamples; i++) {
+          mix[i] += mix[i - delaySamples] * 0.26;
+        }
+
+        // Normalize to rich, clear volume
+        let peak = 0.001;
+        for (let i = 0; i < totalSamples; i++) {
+          const a = Math.abs(mix[i]);
+          if (a > peak) peak = a;
+        }
+        const scale = 0.84 / peak;
+
+        // Encode 16-bit PCM WAV
+        const buffer = new ArrayBuffer(44 + totalSamples * 2);
+        const view = new DataView(buffer);
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + totalSamples * 2, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, 1, true); // Mono
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, totalSamples * 2, true);
+
+        let offset = 44;
+        for (let i = 0; i < totalSamples; i++) {
+          const s = Math.max(-1, Math.min(1, mix[i] * scale));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+          offset += 2;
+        }
+
+        const blob = new Blob([buffer], { type: "audio/wav" });
+        return URL.createObjectURL(blob);
+      }
+
       class MusicBox {
         constructor() {
-          this.ctx = null;
-          this.masterGain = null;
-          this.delayNode = null;
+          this.audio = document.createElement("audio");
+          this.audio.loop = true;
+          this.audio.preload = "auto";
+          this.audio.setAttribute("playsinline", "");
+          this.audio.setAttribute("webkit-playsinline", "");
+          this.audio.volume = 0.9;
+          this.audio.src = createMusicBoxWavUrl();
           this.isPlaying = false;
-          this.stepIndex = 0;
-          this.nextNoteTime = 0;
-          this.timerId = null;
-          this.tempo = 128; // BPM
+          this.userPaused = false;
 
-          // Note frequency table
-          this.freq = {
-            C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
-            C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.0, Gs4: 415.3, A4: 440.0, B4: 493.88,
-            C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.0, B5: 987.77,
-            C6: 1046.5
-          };
-
-          // Score: [melodyNote, bassNote, beats]
-          this.score = [
-            // --- We Wish You a Merry Christmas ---
-            ["D5", null, 1],
-            ["G5", "G3", 1], ["G5", null, 0.5], ["A5", null, 0.5], ["G5", "B3", 0.5], ["Fs5", null, 0.5],
-            ["E5", "C4", 1], ["E5", null, 1], ["E5", "E3", 1],
-            ["A5", "A3", 1], ["A5", null, 0.5], ["B5", null, 0.5], ["A5", "C4", 0.5], ["G5", null, 0.5],
-            ["Fs5", "D4", 1], ["D5", null, 1], ["D5", "D3", 1],
-            ["B5", "G3", 1], ["B5", null, 0.5], ["C6", null, 0.5], ["B5", "B3", 0.5], ["A5", null, 0.5],
-            ["G5", "E3", 1], ["E5", null, 1], ["D5", null, 0.5], ["D5", null, 0.5],
-            ["E5", "C4", 1], ["A5", "D4", 1], ["Fs5", "D3", 1],
-            ["G5", "G3", 2], [null, "D4", 1],
-
-            // --- Jingle Bells Chorus ---
-            ["E5", "C4", 1], ["E5", null, 1], ["E5", "G3", 2],
-            ["E5", "C4", 1], ["E5", null, 1], ["E5", "G3", 2],
-            ["E5", "C4", 1], ["G5", null, 1], ["C5", "E3", 1.5], ["D5", null, 0.5],
-            ["E5", "C4", 3], [null, "G3", 1],
-            ["F5", "F3", 1], ["F5", null, 1], ["F5", "C4", 1.5], ["F5", null, 0.5],
-            ["F5", "G3", 1], ["E5", "C4", 1], ["E5", null, 1], ["E5", null, 0.5], ["E5", null, 0.5],
-            ["E5", "D3", 1], ["D5", null, 1], ["D5", "G3", 1], ["E5", null, 1],
-            ["D5", "G3", 2], ["G5", "D4", 2],
-
-            ["E5", "C4", 1], ["E5", null, 1], ["E5", "G3", 2],
-            ["E5", "C4", 1], ["E5", null, 1], ["E5", "G3", 2],
-            ["E5", "C4", 1], ["G5", null, 1], ["C5", "E3", 1.5], ["D5", null, 0.5],
-            ["E5", "C4", 3], [null, "G3", 1],
-            ["F5", "F3", 1], ["F5", null, 1], ["F5", "C4", 1.5], ["F5", null, 0.5],
-            ["F5", "G3", 1], ["E5", "C4", 1], ["E5", null, 1], ["E5", null, 0.5], ["E5", null, 0.5],
-            ["G5", "G3", 1], ["G5", null, 1], ["F5", "B3", 1], ["D5", "G3", 1],
-            ["C5", "C4", 3], [null, null, 1],
-          ];
+          this.audio.addEventListener("play", () => {
+            this.isPlaying = true;
+            updateMusicUI();
+          });
+          this.audio.addEventListener("pause", () => {
+            this.isPlaying = false;
+            updateMusicUI();
+          });
         }
 
-        initContext() {
-          if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            this.ctx = new AudioCtx();
-
-            this.masterGain = this.ctx.createGain();
-            this.masterGain.gain.value = 0.42;
-
-            // Gentle music-box echo shimmer
-            this.delayNode = this.ctx.createDelay();
-            this.delayNode.delayTime.value = 0.24;
-            const feedback = this.ctx.createGain();
-            feedback.gain.value = 0.24;
-            const wetGain = this.ctx.createGain();
-            wetGain.gain.value = 0.28;
-
-            this.masterGain.connect(this.ctx.destination);
-            this.masterGain.connect(this.delayNode);
-            this.delayNode.connect(feedback);
-            feedback.connect(this.delayNode);
-            this.delayNode.connect(wetGain);
-            wetGain.connect(this.ctx.destination);
+        start(fromAuto = false) {
+          if (fromAuto && this.userPaused) return;
+          const p = this.audio.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              this.isPlaying = true;
+              updateMusicUI();
+            }).catch(() => {
+              this.isPlaying = false;
+              updateMusicUI();
+            });
           }
-          if (this.ctx.state === "suspended") {
-            this.ctx.resume();
-          }
-        }
-
-        playBell(freq, time, duration, volume = 0.25) {
-          if (!freq || !this.ctx) return;
-          const osc1 = this.ctx.createOscillator();
-          const osc2 = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-
-          // Celesta / music box timbre: fundamental sine + soft 2nd harmonic
-          osc1.type = "sine";
-          osc1.frequency.setValueAtTime(freq, time);
-
-          osc2.type = "triangle";
-          osc2.frequency.setValueAtTime(freq * 2, time);
-
-          const overtoneGain = this.ctx.createGain();
-          overtoneGain.gain.setValueAtTime(0.14, time);
-          overtoneGain.gain.exponentialRampToValueAtTime(0.001, time + Math.min(duration * 0.7, 0.35));
-
-          gain.gain.setValueAtTime(0.0001, time);
-          gain.gain.linearRampToValueAtTime(volume, time + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0008, time + duration);
-
-          osc1.connect(gain);
-          osc2.connect(overtoneGain);
-          overtoneGain.connect(gain);
-          gain.connect(this.masterGain);
-
-          osc1.start(time);
-          osc2.start(time);
-          osc1.stop(time + duration + 0.05);
-          osc2.stop(time + duration + 0.05);
-        }
-
-        scheduler() {
-          const secPerBeat = 60 / this.tempo;
-          while (this.nextNoteTime < this.ctx.currentTime + 0.18) {
-            const [melody, bass, beats] = this.score[this.stepIndex];
-            const dur = beats * secPerBeat;
-            if (melody && this.freq[melody]) {
-              this.playBell(this.freq[melody], this.nextNoteTime, Math.max(dur * 1.45, 0.55), 0.24);
-            }
-            if (bass && this.freq[bass]) {
-              this.playBell(this.freq[bass], this.nextNoteTime, Math.max(dur * 1.8, 0.9), 0.11);
-            }
-            this.nextNoteTime += dur;
-            this.stepIndex = (this.stepIndex + 1) % this.score.length;
-          }
-        }
-
-        start() {
-          this.initContext();
-          if (this.isPlaying) return;
-          this.isPlaying = true;
-          this.nextNoteTime = this.ctx.currentTime + 0.05;
-          this.timerId = setInterval(() => this.scheduler(), 45);
-          updateMusicUI();
         }
 
         stop() {
+          this.userPaused = true;
+          this.audio.pause();
           this.isPlaying = false;
-          clearInterval(this.timerId);
-          this.timerId = null;
           updateMusicUI();
         }
 
@@ -792,7 +817,8 @@
           if (this.isPlaying) {
             this.stop();
           } else {
-            this.start();
+            this.userPaused = false;
+            this.start(false);
           }
         }
       }
@@ -811,7 +837,26 @@
         }
       }
 
-      musicBtn.addEventListener("click", () => {
+      // 1) Try immediate autoplay (works in some browsers)
+      musicBox.start(true);
+
+      // 2) WeChat built-in browser automatic playback hook
+      document.addEventListener("WeixinJSBridgeReady", () => {
+        musicBox.start(true);
+      }, false);
+
+      // 3) Fallback: start automatically on the user's very first tap/click anywhere
+      function unlockOnFirstGesture(e) {
+        if (e.target && e.target.closest && e.target.closest("#musicBtn")) return;
+        if (!musicBox.isPlaying && !musicBox.userPaused) {
+          musicBox.start(true);
+        }
+      }
+      document.addEventListener("pointerdown", unlockOnFirstGesture, { passive: true });
+      document.addEventListener("touchstart", unlockOnFirstGesture, { passive: true });
+
+      musicBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
         musicBox.toggle();
         showToast(musicBox.isPlaying ? "♪ 圣诞八音盒已开启" : "已暂停音乐");
       });
@@ -1344,9 +1389,8 @@
 
       document.getElementById("openCardBtn").addEventListener("click", () => {
         openModal(cardModal);
-        // Gentle UX: start music box on first card open if not already playing
-        if (!musicBox.isPlaying && !musicBox.ctx) {
-          musicBox.start();
+        if (!musicBox.isPlaying && !musicBox.userPaused) {
+          musicBox.start(true);
         }
       });
 
