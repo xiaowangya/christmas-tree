@@ -626,13 +626,13 @@
     scene.fog = new THREE.FogExp2(0x04101a, 0.016);
 
     const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 200);
-    camera.position.set(0, 2.2, isMobile ? 20.5 : 17.5);
+    camera.position.set(0, 2.3, isMobile ? 24.5 : 21.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 0.92;
     wrap.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -652,25 +652,25 @@
     composer.addPass(new RenderPass(scene, camera));
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(window.innerWidth, window.innerHeight),
-      isMobile ? 0.95 : 1.08, // strength
-      0.62,                   // radius
-      0.16                    // threshold
+      0.38, // strength (controlled subtle luxury glow)
+      0.38, // radius
+      0.72  // threshold (only true bright highlights bloom)
     );
     composer.addPass(bloomPass);
 
     // Scene lighting for 3D metallic/crystal ornaments & star
-    const ambientLight = new THREE.AmbientLight(0x88d8cc, 0.9);
+    const ambientLight = new THREE.AmbientLight(0x88d8cc, 0.75);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.PointLight(0xffe6a8, 42, 45, 1.5);
+    const keyLight = new THREE.PointLight(0xffe6a8, 32, 45, 1.5);
     keyLight.position.set(6, 8, 8);
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0x4ef0d0, 38, 45, 1.5);
+    const rimLight = new THREE.PointLight(0x4ef0d0, 26, 45, 1.5);
     rimLight.position.set(-8, 5, -6);
     scene.add(rimLight);
 
-    const coreLight = new THREE.PointLight(0x52ffca, 24, 20, 1.8);
+    const coreLight = new THREE.PointLight(0x52ffca, 14, 18, 1.8);
     coreLight.position.set(0, 0.8, 0);
     scene.add(coreLight);
 
@@ -759,7 +759,7 @@
               mix(aurIce1, aurIce2, n1),
               uMix
             );
-            col += aurCol * curtain * 0.62;
+            col += aurCol * curtain * 0.24;
           }
 
           // Distant crisp starfield
@@ -867,7 +867,7 @@
     const treeMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       uniforms: treeUniforms,
       vertexShader: `
         attribute vec3 aColEm;
@@ -887,10 +887,10 @@
 
           vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
           gl_Position = projectionMatrix * mvPos;
-          gl_PointSize = aSize * uPixelRatio * (115.0 / -mvPos.z);
+          gl_PointSize = aSize * uPixelRatio * (52.0 / -mvPos.z);
 
           vColor = mix(aColEm, aColIce, uMix);
-          vTwinkle = 0.62 + 0.38 * sin(uTime * 2.4 + aPhase * 3.0);
+          vTwinkle = 0.72 + 0.28 * sin(uTime * 2.4 + aPhase * 3.0);
         }
       `,
       fragmentShader: `
@@ -899,10 +899,9 @@
         void main() {
           float d = length(gl_PointCoord - vec2(0.5));
           if (d > 0.5) discard;
-          float core = smoothstep(0.5, 0.05, d);
-          float alpha = pow(core, 1.85) * vTwinkle;
-          vec3 finalCol = vColor + vec3(0.28) * smoothstep(0.22, 0.0, d);
-          gl_FragColor = vec4(finalCol, alpha * 0.92);
+          float core = smoothstep(0.5, 0.08, d);
+          float alpha = pow(core, 1.5) * 0.78 * vTwinkle;
+          gl_FragColor = vec4(vColor * (0.85 + 0.25 * vTwinkle), alpha);
         }
       `
     });
@@ -939,10 +938,10 @@
           float flow = 0.68 + 0.32 * sin(vUv.x * 28.0 - uTime * 3.2);
           float edge = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.75, vUv.y);
           float ends = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
-          vec3 colGold = vec3(1.0, 0.84, 0.44);
-          vec3 colSilver = vec3(0.76, 0.94, 1.0);
+          vec3 colGold = vec3(1.0, 0.82, 0.42);
+          vec3 colSilver = vec3(0.68, 0.9, 1.0);
           vec3 col = mix(colGold, colSilver, uMix);
-          gl_FragColor = vec4(col * (1.25 * flow), edge * ends * 0.78);
+          gl_FragColor = vec4(col * (0.95 * flow), edge * ends * 0.65);
         }
       `
     });
@@ -998,7 +997,7 @@
         void main() {
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = aSize * uPixelRatio * (120.0 / -mv.z);
+          gl_PointSize = aSize * uPixelRatio * (56.0 / -mv.z);
           vTw = 0.45 + 0.55 * sin(uTime * 3.6 + aPhase * 4.0);
         }
       `,
@@ -1008,9 +1007,9 @@
         void main() {
           float d = length(gl_PointCoord - vec2(0.5));
           if (d > 0.5) discard;
-          float a = pow(smoothstep(0.5, 0.0, d), 2.2) * vTw;
-          vec3 col = mix(vec3(1.0, 0.9, 0.62), vec3(0.85, 0.96, 1.0), uMix);
-          gl_FragColor = vec4(col * 1.35, a);
+          float a = pow(smoothstep(0.5, 0.0, d), 2.2) * vTw * 0.72;
+          vec3 col = mix(vec3(1.0, 0.88, 0.56), vec3(0.78, 0.94, 1.0), uMix);
+          gl_FragColor = vec4(col, a);
         }
       `
     });
@@ -1023,10 +1022,10 @@
     const ornGeo = new THREE.SphereGeometry(0.16, 20, 16);
     const ornMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      metalness: 0.82,
-      roughness: 0.14,
-      emissive: 0x332211,
-      emissiveIntensity: 0.65,
+      metalness: 0.48,
+      roughness: 0.18,
+      emissive: 0x3b4860,
+      emissiveIntensity: 0.45,
     });
     const ornMesh = new THREE.InstancedMesh(ornGeo, ornMat, ornCount);
     const dummy = new THREE.Object3D();
@@ -1091,9 +1090,9 @@
     const starMat = new THREE.MeshStandardMaterial({
       color: 0xfff4c2,
       emissive: 0xffcf5c,
-      emissiveIntensity: 1.85,
+      emissiveIntensity: 1.15,
       metalness: 0.9,
-      roughness: 0.1,
+      roughness: 0.12,
     });
     const starMesh = new THREE.Mesh(starGeo, starMat);
     starMesh.position.set(0, TREE_BASE_Y + TREE_HEIGHT + 0.52, 0);
@@ -1143,9 +1142,9 @@
           pos.xz = rot * pos.xz;
           vec4 mv = modelViewMatrix * vec4(pos, 1.0);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = aSize * uPixelRatio * (95.0 / -mv.z);
+          gl_PointSize = aSize * uPixelRatio * (52.0 / -mv.z);
           float dist = length(position.xz);
-          vAlpha = smoothstep(8.8, 2.0, dist) * (0.35 + 0.35 * sin(uTime * 1.8 + aPhase * 3.0));
+          vAlpha = smoothstep(8.8, 2.0, dist) * (0.22 + 0.22 * sin(uTime * 1.8 + aPhase * 3.0));
         }
       `,
       fragmentShader: `
@@ -1195,8 +1194,8 @@
           pos.x += sin(uTime * 0.5 + position.z) * 0.45;
           vec4 mv = modelViewMatrix * vec4(pos, 1.0);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = aSize * uPixelRatio * (110.0 / -mv.z);
-          vAlpha = smoothstep(28.0, 6.0, -mv.z) * 0.72;
+          gl_PointSize = aSize * uPixelRatio * (58.0 / -mv.z);
+          vAlpha = smoothstep(28.0, 6.0, -mv.z) * 0.55;
         }
       `,
       fragmentShader: `
