@@ -62,6 +62,12 @@
       height: min(520px, 66vh);
       margin-top: 8px;
       filter: url(#crayon-text);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .word-cloud.active {
+      opacity: 1;
     }
 
     .w-item {
@@ -73,11 +79,78 @@
       white-space: nowrap;
       opacity: 0;
       transform: translate(-50%, -50%) scale(0.3) rotate(var(--rot, 0deg));
-      animation: popIn 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) var(--delay, 0s) forwards,
-                 gentleFloat var(--fDur, 3.6s) ease-in-out calc(var(--delay, 0s) + 0.85s) infinite;
       text-shadow:
         0 0 12px var(--glow, rgba(255, 220, 120, 0.35)),
         2px 2px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .word-cloud.active .w-item {
+      animation: popIn 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) var(--delay, 0s) forwards,
+                 gentleFloat var(--fDur, 3.6s) ease-in-out calc(var(--delay, 0s) + 0.85s) infinite;
+    }
+
+    /* Option A: Seamless Sparkler-Ignition Opening Overlay */
+    .intro-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 62vh;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .intro-overlay.hidden {
+      opacity: 0;
+      transform: translateY(-20px) scale(1.08);
+      pointer-events: none;
+    }
+
+    .intro-from-tag {
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      color: rgba(255, 236, 188, 0.78);
+    }
+
+    .intro-title {
+      font-size: clamp(28px, 8vw, 42px);
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      line-height: 1.35;
+      background: linear-gradient(180deg, #fffdf4 0%, #ffd87a 52%, #ff9a94 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 20px rgba(255, 200, 110, 0.42));
+    }
+
+    .intro-btn {
+      margin-top: 8px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 222, 138, 0.65);
+      background: linear-gradient(135deg, rgba(255, 146, 138, 0.28), rgba(255, 214, 108, 0.26));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fff6dc;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      box-shadow: 0 0 26px rgba(255, 205, 110, 0.32);
+      animation: btnBreath 2.1s ease-in-out infinite;
+    }
+
+    @keyframes btnBreath {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(255, 205, 110, 0.28); }
+      50% { transform: scale(1.06); box-shadow: 0 0 34px rgba(255, 205, 110, 0.55); }
     }
 
     /* Hero center title: 生日 / 快乐 */
@@ -255,6 +328,13 @@
 
   <canvas id="fxCanvas"></canvas>
 
+  <!-- Option A Opening Overlay -->
+  <div class="intro-overlay" id="introOverlay">
+    <div class="intro-from-tag" id="introFromTag">✦ 来自 锤锤 的生日惊喜 ✦</div>
+    <div class="intro-title" id="introTitle">祝你生日快乐</div>
+    <div class="intro-btn">✨ 轻点点亮生日烟花</div>
+  </div>
+
   <div class="stage">
     <!-- Hand-lettered Colorful Blessing Cloud -->
     <div class="word-cloud" id="wordCloud">
@@ -327,18 +407,27 @@
 
       const toLabel = document.getElementById("toLabel");
       const fromLabel = document.getElementById("fromLabel");
+      const introFromTag = document.getElementById("introFromTag");
+      const introTitle = document.getElementById("introTitle");
+      const introOverlay = document.getElementById("introOverlay");
+      const wordCloud = document.getElementById("wordCloud");
       const inputTo = document.getElementById("inputTo");
       const inputFrom = document.getElementById("inputFrom");
 
+      let ignited = false;
+
       function applyPersonalization() {
         if (state.to) {
-          toLabel.textContent = `✦ To ${state.to} ✦`;
+          toLabel.textContent = `✦ 祝 ${state.to} ✦`;
           toLabel.style.display = "block";
-          document.title = `祝 ${state.to} 生日快乐 · 手绘烟花祝福`;
+          introTitle.textContent = `祝 ${state.to} 生日快乐`;
+          document.title = `祝 ${state.to} 生日快乐 · 善绵绵烟花祝福`;
         } else {
           toLabel.style.display = "none";
-          document.title = "生日快乐 · 仙女棒手绘烟花祝福";
+          introTitle.textContent = "你有一份生日烟花";
+          document.title = "生日快乐 · 善绵绵烟花祝福";
         }
+        introFromTag.textContent = `✦ 来自 ${state.from} 的专属惊喜 ✦`;
         fromLabel.textContent = `From ${state.from}`;
         inputTo.value = state.to;
         inputFrom.value = state.from;
@@ -516,11 +605,7 @@
       window.addEventListener("resize", resize);
       resize();
 
-      // Pre-seed joyful fireworks around the border
-      spawnBurst(w * 0.14, h * 0.22, 24);
-      spawnBurst(w * 0.86, h * 0.28, 28);
-      spawnBurst(w * 0.13, h * 0.56, 22);
-      spawnBurst(w * 0.84, h * 0.66, 26);
+      // Pre-seeded bursts are now triggered upon ignition for dramatic reveal!
 
       let frame = 0;
       function render(now) {
@@ -532,12 +617,13 @@
         ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
         ctx.fillRect(0, 0, w, h);
 
-        // Emit continuous joyful sparkler fountain from the kid's wand tip!
+        // Emit sparkler fountain: gentle tiny flicker before ignition, full joyful blast after ignition!
         const origin = getSparkOrigin();
-        for (let k = 0; k < 6; k++) {
-          const spread = (Math.random() - 0.5) * 1.18; // fan upward
+        const emitCount = ignited ? 6 : (frame % 4 === 0 ? 1 : 0);
+        for (let k = 0; k < emitCount; k++) {
+          const spread = (Math.random() - 0.5) * (ignited ? 1.18 : 0.7);
           const angle = -Math.PI / 2 + spread;
-          const speed = 3.8 + Math.random() * 6.8;
+          const speed = ignited ? (3.8 + Math.random() * 6.8) : (1.2 + Math.random() * 1.8);
           fountain.push({
             x: origin.x + (Math.random() - 0.5) * 4,
             y: origin.y + (Math.random() - 0.5) * 4,
@@ -546,13 +632,13 @@
             vy: Math.sin(angle) * speed,
             color: colors[Math.floor(Math.random() * colors.length)],
             life: 1,
-            decay: 0.012 + Math.random() * 0.012,
-            width: 1.6 + Math.random() * 2.2,
+            decay: ignited ? (0.012 + Math.random() * 0.012) : 0.045,
+            width: ignited ? (1.6 + Math.random() * 2.2) : 1.4,
           });
         }
 
-        // Periodic festive edge fireworks
-        if (frame % 36 === 0) {
+        // Periodic festive edge fireworks (only after ignition)
+        if (ignited && frame % 36 === 0) {
           const side = Math.random() < 0.5 ? (0.08 + Math.random() * 0.18) : (0.74 + Math.random() * 0.18);
           spawnBurst(w * side, h * (0.14 + Math.random() * 0.56), 24);
         }
@@ -602,14 +688,51 @@
       }
       requestAnimationFrame(render);
 
-      // Tap anywhere to pop extra fireworks
+      function igniteFireworks() {
+        if (ignited) return;
+        ignited = true;
+        introOverlay.classList.add("hidden");
+        wordCloud.classList.add("active");
+        if (!isPlaying && !userPaused) tryPlay(false);
+
+        const origin = getSparkOrigin();
+        for (let i = 0; i < 36; i++) {
+          const spread = (Math.random() - 0.5) * 1.35;
+          const a = -Math.PI / 2 + spread;
+          const sp = 4.5 + Math.random() * 8.5;
+          fountain.push({
+            x: origin.x, y: origin.y, px: origin.x, py: origin.y,
+            vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+            color: colors[i % colors.length], life: 1, decay: 0.011, width: 2.5,
+          });
+        }
+        [
+          [w * 0.18, h * 0.24],
+          [w * 0.82, h * 0.26],
+          [w * 0.16, h * 0.54],
+          [w * 0.84, h * 0.58],
+        ].forEach(([bx, by], idx) => {
+          setTimeout(() => spawnBurst(bx, by, 30), idx * 140);
+        });
+      }
+
+      // Tap anywhere to ignite first, then pop extra fireworks!
       document.addEventListener("pointerdown", (e) => {
         if (e.target.closest && (e.target.closest(".modal-box") || e.target.closest(".round-btn"))) return;
-        spawnBurst(e.clientX, e.clientY, 28);
+        if (!ignited) {
+          igniteFireworks();
+        } else {
+          spawnBurst(e.clientX, e.clientY, 28);
+        }
       });
 
-      // Tap kid for big celebratory shower
-      document.getElementById("kidBtn").addEventListener("click", () => {
+      // Tap kid for ignition or celebratory shower
+      document.getElementById("kidBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!ignited) {
+          igniteFireworks();
+          return;
+        }
         for (let i = 0; i < 4; i++) {
           setTimeout(() => spawnBurst(w * (0.15 + Math.random() * 0.7), h * (0.14 + Math.random() * 0.48), 30), i * 140);
         }
@@ -626,7 +749,10 @@
         state.from = inputFrom.value.trim() || "锤锤";
         applyPersonalization();
         customizeModal.classList.remove("open");
-        spawnBurst(w * 0.5, h * 0.35, 32);
+        // Replay opening so user can preview their friend's exact experience
+        ignited = false;
+        wordCloud.classList.remove("active");
+        introOverlay.classList.remove("hidden");
       });
       document.getElementById("copyLinkBtn").addEventListener("click", async () => {
         state.to = inputTo.value.trim();
